@@ -12,7 +12,7 @@ targets:
     default: true
     workspace:
       # troque pelo host do seu Free Edition
-      host: https://SEU-WORKSPACE.cloud.databricks.com
+      host: host: https://dbc-50c7dd36-fd4e.cloud.databricks.com
 
 resources:
   jobs:
