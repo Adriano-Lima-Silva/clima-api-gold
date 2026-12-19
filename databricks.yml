@@ -1,0 +1,77 @@
+bundle:
+  name: clima_api_gold
+
+variables:
+  catalog:
+    description: Catálogo do projeto no Unity Catalog
+    default: projeto_clima
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      # troque pelo host do seu Free Edition
+      host: https://SEU-WORKSPACE.cloud.databricks.com
+
+resources:
+  jobs:
+    pipeline_clima:
+      name: pipeline_clima_api_gold
+      # Sem cluster nas tasks = compute serverless (o que o Free Edition oferece)
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: cidade
+          default: Curitiba
+        - name: data_inicio
+          default: "2024-01-01"
+        - name: data_fim
+          default: "2025-12-31"
+        - name: reextrair
+          default: "false"
+
+      tasks:
+        - task_key: setup
+          notebook_task:
+            notebook_path: ./notebooks/00_setup.py
+            base_parameters:
+              catalog: "{{job.parameters.catalog}}"
+
+        - task_key: extracao
+          depends_on:
+            - task_key: setup
+          notebook_task:
+            notebook_path: ./notebooks/01_extracao.py
+            base_parameters:
+              catalog: "{{job.parameters.catalog}}"
+              cidade: "{{job.parameters.cidade}}"
+              data_inicio: "{{job.parameters.data_inicio}}"
+              data_fim: "{{job.parameters.data_fim}}"
+              reextrair: "{{job.parameters.reextrair}}"
+
+        - task_key: bronze
+          depends_on:
+            - task_key: extracao
+          notebook_task:
+            notebook_path: ./notebooks/02_bronze.py
+            base_parameters:
+              catalog: "{{job.parameters.catalog}}"
+              cidade: "{{job.parameters.cidade}}"
+
+        - task_key: silver
+          depends_on:
+            - task_key: bronze
+          notebook_task:
+            notebook_path: ./notebooks/03_silver.py
+            base_parameters:
+              catalog: "{{job.parameters.catalog}}"
+              cidade: "{{job.parameters.cidade}}"
+
+        - task_key: gold
+          depends_on:
+            - task_key: silver
+          notebook_task:
+            notebook_path: ./notebooks/04_gold.py
+            base_parameters:
+              catalog: "{{job.parameters.catalog}}"
